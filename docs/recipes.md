@@ -51,6 +51,25 @@ console.log(brazil?.callingCodes[0], brazil?.postalCode?.format, isValidShape("0
 
 Some countries have no postal system (`postalCode` is `null`), and the source pattern can be strict: Brazil's requires the hyphen, so normalize what people type (`"01310100"` to `"01310-100"`) before testing.
 
+## State from a Brazilian phone number
+
+The area code (DDD) of a phone number gives the state, which can prefill the state field of a form. Each area code carries the `divisionCode` of its states, the key of `global/divisions`:
+
+```js
+import { getStatesByAreaCode } from "@getpanorama/data/brazil/area-codes";
+import { getAdministrativeDivision } from "@getpanorama/data/global/divisions";
+
+const phone = "(61) 99999-0000";
+const states = getStatesByAreaCode(phone)
+  .map((state) => getAdministrativeDivision(state.divisionCode))
+  .filter((division) => division !== undefined);
+
+if (states.length === 1) console.log(`Prefill the state: ${states[0]?.name}`);
+else console.log(`This area code covers ${states.map((division) => division.name).join(" and ")}: let the user choose.`);
+```
+
+Four codes cover two states (61, 42, 47 and 49), so keep the choice open for those. The data maps area codes to states, not to cities.
+
 ## Convert a price from Brazilian reais to dollars
 
 Uses the latest PTAX closing rate in the package. Always show the date: it is that day's rate, not today's.
@@ -91,6 +110,23 @@ console.log(states.length, state.name, cities.length, cities.slice(0, 3));
 
 GeoNames carries the municipality of about 99% of them: Bahia shows 416 of its 417 (Guaratinga is filed under Itabela). Outside Brazil, `level2` is GeoNames' own second-level code.
 
+## Find a state or city from what the user typed
+
+For a search box instead of a select, look states and places up by name. Both searches ignore case and accents and put the best match first:
+
+```js
+import { searchAdministrativeDivisions } from "@getpanorama/data/global/divisions";
+import { searchCities } from "@getpanorama/data/global/cities/load";
+
+const [state] = searchAdministrativeDivisions("sao paulo", "BR");
+if (!state) throw new Error("No state matches");
+
+const cities = await searchCities("BR", "sao jose", { division: state.code });
+console.log(state.name, cities.slice(0, 3).map((city) => city.name));
+```
+
+`division` takes the state's GeoNames `code` (`"BR.27"`), as the state record carries it. Place names are GeoNames', so a local spelling it does not record finds nothing; offer the select as a fallback.
+
 ## What time it is in a country's largest cities
 
 Every place carries its IANA time zone, ready for `Intl`.
@@ -103,7 +139,7 @@ const largest = getCitiesByCountry("US")
   .sort((a, b) => (b.population ?? 0) - (a.population ?? 0))
   .slice(0, 3);
 for (const city of largest) {
-  const timeZone = city.timezone ?? "UTC";
+  const timeZone = city.timezone;
   const time = new Intl.DateTimeFormat("en-US", { timeZone, timeStyle: "short" }).format(new Date());
   console.log(`${city.name}: ${time} (${timeZone})`);
 }
@@ -203,3 +239,74 @@ Notes:
 - Lower `minimumPopulation` if you need smaller places, or raise it when only major cities should be considered.
 - The haversine result is a straight-line distance over the Earth, not a road distance or travel time.
 - If `nearest` is `undefined`, the filters left out every city in that country. Lower the threshold and try again.
+
+## A country's time zones and local times
+
+List every time zone in a country and show the current local time in each one. Sort the zones first, because `timeZones` follows the IANA `zone.tab` file order, which is not an order of importance or size.
+
+```js
+import { getCountry } from "@getpanorama/data/global/countries";
+
+const country = getCountry("BR");
+if (!country) throw new Error("Unknown country code");
+
+if (country.timeZones.length === 0) {
+  console.log(`${country.name} has no time zones listed.`);
+} else {
+  for (const timeZone of [...country.timeZones].sort()) {
+    const time = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      timeStyle: "short",
+    }).format(new Date());
+    console.log(`${timeZone}: ${time}`);
+  }
+}
+```
+
+Some territories have no time zones listed, so keep the empty case. A zone name such as `America/Sao_Paulo` stays the same all year; `Intl.DateTimeFormat` applies the offset the zone has on that date, daylight saving time included where the zone has it.
+
+## Countries the news covered most, with names and flags
+
+Each news row carries the country's `countryId`, so the country record gives the flag and `global/names` the name in the reader's language:
+
+```js
+import { getNewsAttention, weeklyTrendsManifest } from "@getpanorama/data/trends";
+import { getCountry } from "@getpanorama/data/global/countries";
+import { loadCountryNames } from "@getpanorama/data/global/names";
+
+const names = await loadCountryNames("pt-BR");
+const { from, to } = weeklyTrendsManifest.referencePeriod;
+console.log(`News coverage from ${from} to ${to}:`);
+
+for (const row of getNewsAttention().slice(0, 5)) {
+  const country = getCountry(row.countryId);
+  if (!country) continue;
+  const name = names?.[country.codes.iso2] ?? country.name;
+  console.log(`${country.flagEmoji} ${name}: ${row.articles.toLocaleString("en-US")} articles`);
+}
+```
+
+`articles` counts the articles that reported events in the country that week; it measures coverage, not importance. Each release ships the latest complete week, given in `weeklyTrendsManifest.referencePeriod`.
+
+## A European country's largest regions
+
+Each European region carries its country's `countryId`. Start from the country and sort its regions by population:
+
+```js
+import { getCountry } from "@getpanorama/data/global/countries";
+import { getEuropeanRegionalPopulation } from "@getpanorama/data/europe";
+
+const country = getCountry("PT");
+if (!country) throw new Error("Unknown country code");
+
+const regions = [...getEuropeanRegionalPopulation(country.id)].sort((a, b) => b.value - a.value);
+const total = regions.reduce((sum, region) => sum + region.value, 0);
+
+console.log(`${country.name} (capital ${country.capital}, ${country.currencies[0]?.code}): ${regions.length} regions`);
+for (const region of regions.slice(0, 3)) {
+  const share = ((100 * region.value) / total).toFixed(1);
+  console.log(`${region.regionName}: ${region.value.toLocaleString("en-US")} people (${share}%)`);
+}
+```
+
+The regions are Eurostat's NUTS 3 statistical areas; they do not always match the states and provinces of `global/divisions`.

@@ -48,7 +48,7 @@ export interface PublicSchemaCatalog { name: string; schemaVersion: string; desc
 const schemaCatalog = schemaCatalogJson as PublicSchemaCatalog;
 const schemasByDataset = new Map(schemaCatalog.resources.map((resource) => [resource.name, resource]));
 const rows: Array<[Manifest, string, string[]]> = [
-  [countriesManifestJson as Manifest, "@getpanorama/data/global", ["paises-e-territorios.csv"]],
+  [countriesManifestJson as Manifest, "@getpanorama/data/global/countries", ["paises-e-territorios.csv"]],
   [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["lugares-povoados-do-mundo.csv", "estados-e-provincias.csv"]],
   [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["cotacoes-ptax-banco-central.csv", "cotacoes-ptax-historico.csv"]],
   [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["populacao-regional-europeia.csv"]],
@@ -83,10 +83,10 @@ function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): Pu
   };
 }
 const catalog = rows.map(toEntry);
-/** Lists the datasets in the package with their version, source, licence and schema; loads no records. Returns a copy. */
+/** Lists the datasets in the package with their version, source, license and schema; loads no records. Returns a copy. */
 export function listDatasets(): PublicDataset[] { return structuredClone(catalog); }
 /**
- * Returns one dataset's catalog entry (version, source, licence, schema), or `undefined` for an unknown ID.
+ * Returns one dataset's catalog entry (version, source, license, schema), or `undefined` for an unknown ID.
  * @throws {TypeError} When `id` is not a string.
  * @example getDataset("bcb-ptax")?.sources[0]?.license
  */

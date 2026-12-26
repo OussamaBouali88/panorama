@@ -2,7 +2,31 @@
 
 ## Unreleased
 
-- Docs: a Python example that looks up a Brazilian area code (DDD), by [@OussamaBouali88](https://github.com/OussamaBouali88) ([#43](https://github.com/getpanorama/panorama/pull/43)).
+- Docs: a Python example that looks up a Brazilian area code (DDD), by [@OussamaBouali88](https://github.com/OussamaBouali88) ([#43](https://github.com/getpanorama/panorama/pull/43)). Thank you!
+
+## 1.5.0
+
+- The area code functions take a whole phone number too: `getStatesByAreaCode("(21) 99999-0000")`, `getAreaCode("+55 21 3333-4444")`.
+- `searchAdministrativeDivisions(query, country?)` in `global/divisions` (and `global/cities`) finds states and provinces by name, and `searchCities(country, query, { division? })` in `global/cities/load` finds a country's places by name, loading only that country. Both ignore case and accents and put the best match first; a recipe shows them in a search box.
+
+## 1.4.1
+
+- Docs: recipes that cross datasets (the state from a phone number, the countries the news covered most with names and flags, a European country's largest regions), and a README column that says how each dataset links to the others, and where it does not.
+- `findCountryCodeByName(name, "en")` finds the spelled-out names `getCountry` shows: "Saint Lucia", "Bosnia and Herzegovina", "Myanmar" or "Burma" (CLDR writes "St. Lucia", "Bosnia & Herzegovina", "Myanmar (Burma)").
+- `resolveCountryNameLocale("yue-CN")` gives Simplified Cantonese (`yue-Hans`); `getLanguageName("iw", …)` answers like `"he"`; `getWikipediaTrends("zh-classical")` and `"zh-min-nan"` give `[]` instead of the Chinese list.
+- MCP: a malformed tool name gets an error instead of ending the session, and any unexpected error answers that request only; `find_places` takes a state by its GeoNames code (`"27"`), as the library does. The exchange rate and area code tools tell the model the rate is the snapshot's latest closing and that cities are not mapped to area codes.
+- CLI: `export --output` writes its temporary files under a random name that never follows a link, says when it replaces the provenance file, and says so if the export was saved but its provenance was not.
+- Docs: American spelling, "NUTS 3" everywhere, type import paths and other small consistency fixes.
+- Docs: a recipe for a country's time zones and local times, by [@zaiduuxd](https://github.com/zaiduuxd) ([#39](https://github.com/getpanorama/panorama/pull/39)). Thank you!
+
+## 1.4.0
+
+- Docs: the README reads top to bottom: what it is, install and an example, one table of what is inside, then the ways to use it without code. The AI guide no longer repeats `llms.txt`: it keeps an example and the rules for answering.
+- Docs: the README table explains PTAX, NUTS 3 and GDELT in a few words and sends spreadsheet users to the guide that opens them; a contradiction about reading CSVs from Python is fixed; the Python guide's headings are in order; `llms.txt` lists every source's terms.
+- Docs: the API reference is organized by dataset (countries, names, states and places, exchange rates, area codes, European regions, trends), after the common behavior; the license page ends with a plain table of what each dataset lets you do.
+- `getDataset("global-countries").packageSubpath` is now `@getpanorama/data/global/countries`, the recommended import (`@getpanorama/data/global` still works).
+- A test compares every count stated in the documents (places, countries, languages, area codes…) with the data, so a stale number fails the build.
+- `global/names`: a locale such as `"constructor"` no longer breaks `resolveCountryNameLocale` and the `load*Names` functions (it reached `Object.prototype`). A new test feeds odd inputs to every public function and checks the contract: a frozen result, `undefined` or `[]`, or a `TypeError`/`RangeError`, never another error.
 
 ## 1.3.3
 
